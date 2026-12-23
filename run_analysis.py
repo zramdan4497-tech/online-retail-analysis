@@ -24,6 +24,7 @@ Outputs
 
 from __future__ import annotations
 
+import argparse
 import json
 import zipfile
 from pathlib import Path
@@ -58,6 +59,10 @@ NON_PRODUCT_CODES = {
 }
 
 CURRENCY = "\u00a3"
+
+# Set by --offline: embed plotly.js inside dashboard.html instead of loading it
+# from the CDN, which makes the file about 5 MB but usable with no internet.
+INLINE_PLOTLY = False
 
 
 def log(message: str) -> None:
@@ -459,7 +464,7 @@ def static_charts(tables: dict, results: dict) -> list[Path]:
         fontsize=7.5, color="#57606a",
     )
     fig.tight_layout()
-    path = ASSET_DIR / "monthly_revenue.png"
+    path = ASSET_DIR / "monthly-revenue.png"
     fig.savefig(path, bbox_inches="tight", facecolor="white")
     plt.close(fig)
     paths.append(path)
@@ -480,7 +485,7 @@ def static_charts(tables: dict, results: dict) -> list[Path]:
         )
     ax.set_xlim(0, ordered["RevenueShare"].max() * 100 * 1.45)
     fig.tight_layout()
-    path = ASSET_DIR / "rfm_segments.png"
+    path = ASSET_DIR / "rfm-segments.png"
     fig.savefig(path, bbox_inches="tight", facecolor="white")
     plt.close(fig)
     paths.append(path)
@@ -561,9 +566,12 @@ def dashboard_figures(tables: dict, results: dict) -> list[go.Figure]:
     figures.append(fig)
 
     order_values = tables["order_values"]
+    counts, edges = np.histogram(order_values, bins=60)
+    centres = (edges[:-1] + edges[1:]) / 2
     fig = go.Figure()
-    fig.add_trace(go.Histogram(
-        x=order_values, nbinsx=60, marker_color="#bf8700",
+    fig.add_trace(go.Bar(
+        x=centres, y=counts, marker_color="#bf8700",
+        width=(edges[1] - edges[0]) * 0.95,
         hovertemplate="GBP %{x:,.0f}<br>%{y:,} orders<extra></extra>",
     ))
     fig.update_layout(
@@ -685,7 +693,7 @@ def build_dashboard(tables: dict, results: dict, figures: list[go.Figure], gener
     for index, figure in enumerate(figures):
         fragment = pio.to_html(
             figure,
-            include_plotlyjs=(index == 0),
+            include_plotlyjs=(("inline" if INLINE_PLOTLY else "cdn") if index == 0 else False),
             full_html=False,
             config={"displayModeBar": False, "responsive": True},
         )
@@ -756,6 +764,18 @@ def build_dashboard(tables: dict, results: dict, figures: list[go.Figure], gener
 # --------------------------------------------------------------------------
 
 def main() -> int:
+    global INLINE_PLOTLY
+    parser = argparse.ArgumentParser(
+        description="Clean the UCI Online Retail dataset and build the analysis outputs."
+    )
+    parser.add_argument(
+        "--offline",
+        action="store_true",
+        help="embed plotly.js in dashboard.html so it opens with no internet (about 5 MB)",
+    )
+    args = parser.parse_args()
+    INLINE_PLOTLY = args.offline
+
     raw = load_raw()
     sales, returns, funnel = clean(raw)
     log(f"[clean] {len(raw):,} raw rows -> {len(sales):,} sales rows, {len(returns):,} return lines")
