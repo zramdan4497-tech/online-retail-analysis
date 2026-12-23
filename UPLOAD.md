@@ -14,8 +14,8 @@ requirements.txt
 .gitignore
 run_analysis.py
 dashboard.html
-assets/monthly_revenue.png
-assets/rfm_segments.png
+assets/monthly-revenue.png
+assets/rfm-segments.png
 ```
 
 فولدرين **مش** هترفعهم: `data/` و `outputs/`. الأول فيه الداتا الخام (23 ميجا) والسكربت بينزّلها لوحده، والتاني بيتولد مع كل تشغيل. الاتنين متسجلين في `.gitignore` فمش هيترفعوا بالغلط.
@@ -88,7 +88,7 @@ assets/rfm_segments.png
 
 ## لو حصلت مشكلة
 
-**الصورة في الـREADME مش ظاهرة:** اتأكد إن المسار `assets/monthly_revenue.png` موجود بالحرف، وإن الملفين اترفعوا جوّه فولدر `assets` مش في الجذر.
+**الصورة في الـREADME مش ظاهرة:** اتأكد إن المسار `assets/monthly-revenue.png` موجود بالحرف، وإن الملفين اترفعوا جوّه فولدر `assets` مش في الجذر.
 
 **GitHub رفض ملف `dashboard.html`:** حجمه 5 ميجا، والحد 25 ميجا للملف الواحد، فالمفروض يعدي. لو حصل رفض، جرّب ترفعه لوحده في كوميت منفصل.
 
@@ -104,3 +104,5 @@ python run_analysis.py
 ```
 
 أول تشغيل بينزّل الداتا من النت (23 ميجا) وياخد حوالي 40 ثانية. بعد كده كل تشغيل بيخلص في 4 ثواني.
+
+لو عايز نسخة من الدارشبورد تفتح من غير نت خالص، شغّل `python run_analysis.py --offline`.
